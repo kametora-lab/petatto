@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'petatto-shell-278237162bdd211e';
+const CACHE_NAME = 'petatto-shell-a758c688d3f56a13';
 const ASSETS = ["./","style.css","core.js","holidays.js","app.js","pwa.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
 const root = new URL('./', self.location.href);
 const indexUrl = root.href;

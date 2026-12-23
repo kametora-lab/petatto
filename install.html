@@ -58,7 +58,21 @@
     <div class="dialog-heading"><div><div class="eyebrow">MAKE A LITTLE PLAN</div><h2 id="dialog-title">予定を追加</h2></div><button class="icon-button close-dialog" type="button" aria-label="閉じる">×</button></div>
     <div class="form-field"><label>スタンプ <span class="required">必須</span></label><div id="form-stamps" class="form-stamps" role="group" aria-label="スタンプを選択"></div><p id="chosen-stamp-label" class="field-hint"></p></div>
     <div class="form-field"><label for="event-title">予定の名前 <span class="optional">任意</span></label><input id="event-title" name="title" maxlength="120" placeholder="例：ドラッグイレブンでバイト"><p class="field-hint">空欄の場合は、スタンプの名前で表示します。</p></div>
-    <div class="form-row"><div class="form-field"><label for="event-date">日付 <span class="required">必須</span></label><input type="date" id="event-date" required min="1900-01-01" max="2100-12-31"></div><div class="form-field time-field"><label for="event-time">開始時間 <span class="optional">任意</span></label><input type="time" id="event-time"></div><div class="form-field time-field"><label for="event-end">終了時間</label><input type="time" id="event-end"></div></div>
+    <div class="form-row">
+      <div class="form-field"><label for="event-date">日付 <span class="required">必須</span></label><input type="date" id="event-date" required min="1900-01-01" max="2100-12-31"></div>
+      <div class="form-field time-field">
+        <label for="event-time">開始時間 <span class="optional">任意</span></label>
+        <input id="event-time" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="例 930" aria-describedby="time-hint time-error">
+      </div>
+      <div class="form-field time-field">
+        <label for="event-end">終了時間 <span class="optional">任意</span></label>
+        <input id="event-end" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="例 1430" aria-describedby="time-hint time-error">
+      </div>
+      <div class="time-help">
+        <p id="time-hint">24時間制　9 → 09:00　930 → 09:30</p>
+        <p id="time-error" role="alert"></p>
+      </div>
+    </div>
     <div class="form-field"><label for="event-place">場所 <span class="optional">任意</span></label><input id="event-place" maxlength="200" placeholder="例：ドラッグイレブン ○○店"></div>
     <div class="form-field"><label for="event-notes">メモ <span class="optional">任意</span></label><textarea id="event-notes" rows="3" maxlength="4000" placeholder="持ちもの、やること、忘れたくないこと…"></textarea></div>
     <div id="event-preview" class="event-preview"></div><p id="form-error" class="form-error" role="alert"></p>

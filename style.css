@@ -82,8 +82,37 @@
 .stamp-collection { min-width: 0; }
 .stamp-target { color: var(--muted); font-size: 11px; font-weight: 600; }
 .calendar-stamp-dock:empty { display: none; }
+.calendar-scroll {
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.form-row > .form-field > label { font-size: 13px; }
+.form-row .optional, .form-row .required { font-size: 11px; margin-left: 2px; color: var(--muted); }
+.time-field input {
+  min-height: 46px;
+  padding: 7px;
+  font-size: 20px;
+  line-height: 1.5;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+  text-align: center;
+  background: white;
+  border-color: #cfa8b7;
+}
+.time-field input::placeholder { font-size: 16px; font-weight: 400; color: #896976; }
+.time-field input:focus { border-color: var(--green) !important; box-shadow: 0 0 0 3px var(--soft); }
+.time-field input[aria-invalid="true"] { background: #fff2ef; border-color: #b23521 !important; }
+.time-help { grid-column: -3 / -1; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.time-help p { margin: 0; }
+#time-error { color: #a12e1b; font-weight: 600; }
+.event-preview small { font-size: 12px; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 620px) {
+  .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 6px; }
+  .form-row > .form-field > label { font-size: 14px; }
+  .time-field input { min-height: 50px; font-size: 22px; }
   .sidebar { display: none; }
   main { padding-inline: 5px; }
   .page-heading { margin: 0; min-height: 53px; padding: 3px 5px; }

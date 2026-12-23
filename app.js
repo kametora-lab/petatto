@@ -1,7 +1,7 @@
 /* All calendar data stays in this browser. No requests to external services. */
 (function () {
   'use strict';
-  const { STAMPS, dateKey, validDate, validateEvent, createStampEvent, parseBackup, monthDays, sortEvents } = CalendarCore;
+  const { STAMPS, dateKey, validDate, parseTimeInput, timeRangeError, validateEvent, createStampEvent, parseBackup, monthDays, sortEvents } = CalendarCore;
   const { nameForDate: holidayFor, hasYear: hasHolidayYear, firstYear, lastYear, checkedAt } = CalendarHolidays;
   const $ = id => document.getElementById(id);
   const STORE = 'petatto-calendar-v1';
@@ -264,13 +264,44 @@
     }
     $('chosen-stamp-label').textContent = `${stampFor(stampId).emoji} ${stampFor(stampId).label}`;
   }
+  const timeFields = { time: $('event-time'), endTime: $('event-end') };
+  function readTimes() {
+    return { time: parseTimeInput(timeFields.time.value), endTime: parseTimeInput(timeFields.endTime.value) };
+  }
+  function showTimeError(error) {
+    for (const field of Object.values(timeFields)) field.removeAttribute('aria-invalid');
+    if (error) timeFields[error.field].setAttribute('aria-invalid', 'true');
+    $('time-hint').hidden = Boolean(error);
+    $('time-error').textContent = error ? error.message : '';
+  }
+  for (const field of Object.values(timeFields)) {
+    field.addEventListener('focus', () => field.select());
+    field.addEventListener('input', () => {
+      showTimeError(null);
+      renderPreview();
+    });
+    field.addEventListener('blur', () => {
+      const formatted = parseTimeInput(field.value);
+      if (formatted !== null) field.value = formatted;
+      const { time, endTime } = readTimes();
+      showTimeError(timeRangeError(time, endTime));
+    });
+    field.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      if (field === timeFields.time) timeFields.endTime.focus();
+      else field.blur();
+    });
+  }
   function renderPreview() {
     const stamp = stampFor(stampId);
     const preview = $('event-preview');
     colors(preview, stamp);
     const details = el('div');
     const date = validDate($('event-date').value) ? fromKey($('event-date').value) : null;
-    details.append(el('small', '', `${date ? `${date.getMonth() + 1}月${date.getDate()}日` : '日付未選択'} ・ ${$('event-time').value || '時間指定なし'}`));
+    const times = readTimes();
+    const label = timeRangeError(times.time, times.endTime) ? '時間を確認してください' : timeLabel(times);
+    details.append(el('small', '', `${date ? `${date.getMonth() + 1}月${date.getDate()}日` : '日付未選択'} ・ ${label}`));
     details.append(el('strong', '', $('event-title').value.trim() || stamp.label));
     preview.replaceChildren(el('span', '', stamp.emoji), details);
   }
@@ -279,6 +310,7 @@
     editingId = event ? event.id : null;
     stampId = event ? event.stamp : stamp;
     $('event-form').reset();
+    showTimeError(null);
     $('form-error').textContent = '';
     $('dialog-title').textContent = event ? '予定の詳細・編集' : '予定を追加';
     $('delete-event').hidden = !event;
@@ -295,11 +327,18 @@
   }
   $('event-form').addEventListener('submit', event => {
     event.preventDefault();
+    const { time, endTime } = readTimes();
+    const error = timeRangeError(time, endTime);
+    if (error) {
+      showTimeError(error);
+      timeFields[error.field].focus();
+      return;
+    }
     try {
       const entry = validateEvent({
         id: editingId || newEventId(),
         stamp: stampId, title: $('event-title').value, date: $('event-date').value,
-        time: $('event-time').value, endTime: $('event-end').value, place: $('event-place').value.trim(), notes: $('event-notes').value.trim()
+        time, endTime, place: $('event-place').value.trim(), notes: $('event-notes').value.trim()
       });
       const next = events.filter(e => e.id !== entry.id).concat(entry);
       if (!persist(next)) { $('form-error').textContent = '保存できませんでした。端末の保存設定や空き容量をご確認ください。'; return; }
@@ -310,17 +349,78 @@
     } catch (error) { $('form-error').textContent = error.message; }
   });
   document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => dialog.close()));
-  ['event-title', 'event-date', 'event-time'].forEach(id => $(id).addEventListener('input', renderPreview));
+  ['event-title', 'event-date'].forEach(id => $(id).addEventListener('input', renderPreview));
   $('add-event').addEventListener('click', () => openEditor(null));
   $('add-day-event').addEventListener('click', () => openEditor(null));
   function moveMonth(offset) {
     const candidate = new Date(month.getFullYear(), month.getMonth() + offset, 1);
-    if (candidate.getFullYear() < 1900 || candidate.getFullYear() > 2100) return;
+    if (candidate.getFullYear() < 1900 || candidate.getFullYear() > 2100) return false;
     month = candidate;
     selectedDate = dateKey(month);
     $('search').value = '';
     render();
+    return true;
   }
+  function setupMonthSwipe() {
+    const grid = $('calendar-grid');
+    const surface = grid.closest('.calendar-scroll');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let gesture = null;
+    let suppressClick = false;
+    let animation;
+    function finishSwipe(offset = 0) {
+      const shift = grid.style.transform;
+      grid.style.transform = '';
+      gesture = null;
+      const changed = offset && moveMonth(offset);
+      if (reduceMotion.matches || !grid.animate || (!shift && !changed)) return;
+      animation = grid.animate([
+        { transform: changed ? `translateX(${offset * 44}px)` : shift, opacity: changed ? .6 : 1 },
+        { transform: 'translateX(0)', opacity: 1 }
+      ], { duration: 170, easing: 'ease-out' });
+    }
+    // Keep vertical scrolling and pinch zoom native. Never start a swipe in the stamp tray.
+    window.addEventListener('pointerdown', event => {
+      if (gesture) finishSwipe();
+      if (!event.isPrimary || event.button !== 0 || !surface.contains(event.target)) return;
+      animation?.cancel();
+      suppressClick = false;
+      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
+    }, true);
+    window.addEventListener('pointermove', event => {
+      if (event.pointerId !== gesture?.id) return;
+      if (!event.buttons) return finishSwipe();
+      const dx = event.clientX - gesture.x;
+      const dy = event.clientY - gesture.y;
+      if (!gesture.horizontal) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+        if (Math.abs(dx) <= Math.abs(dy)) return finishSwipe();
+        gesture.horizontal = true;
+        suppressClick = true;
+        surface.setPointerCapture(event.pointerId);
+      }
+      if (!reduceMotion.matches) grid.style.transform = `translateX(${Math.max(-48, Math.min(48, dx * .4))}px)`;
+    });
+    window.addEventListener('pointerup', event => {
+      if (event.pointerId !== gesture?.id) return;
+      const dx = event.clientX - gesture.x;
+      const dy = event.clientY - gesture.y;
+      const threshold = Math.max(42, Math.min(76, surface.clientWidth * .14));
+      const swipe = Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.4;
+      if (swipe) suppressClick = true;
+      finishSwipe(swipe ? -Math.sign(dx) : 0);
+    });
+    window.addEventListener('pointercancel', event => {
+      if (event.pointerId === gesture?.id) finishSwipe();
+    });
+    window.addEventListener('blur', () => { if (gesture) finishSwipe(); });
+    surface.addEventListener('click', event => {
+      if (!suppressClick || event.detail === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+  }
+  setupMonthSwipe();
   $('prev-month').addEventListener('click', () => moveMonth(-1));
   $('next-month').addEventListener('click', () => moveMonth(1));
   const goToday = () => { $('search').value = ''; selectDay(dateKey(new Date())); };

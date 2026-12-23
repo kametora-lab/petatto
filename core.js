@@ -26,14 +26,30 @@
     return y >= 1900 && y <= 2100 && dateKey(new Date(y, m - 1, d)) === value;
   }
   const validTime = value => typeof value === 'string' && (value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value));
+  // Only the editor accepts shortcuts. Saved schedules always use HH:mm or ''.
+  function parseTimeInput(value) {
+    const input = value.normalize('NFKC').trim();
+    if (!input) return '';
+    const match = /^(\d{1,2})(?::?(\d{2}))?$/.exec(input);
+    if (!match) return null;
+    const time = `${match[1].padStart(2, '0')}:${match[2] || '00'}`;
+    return validTime(time) ? time : null;
+  }
+  function timeRangeError(time, endTime) {
+    if (!validTime(time)) return { field: 'time', message: '開始時間を確認してください（例 930）' };
+    if (!validTime(endTime)) return { field: 'endTime', message: '終了時間を確認してください（例 1430）' };
+    if (endTime && !time) return { field: 'time', message: '開始時間も入力してください。' };
+    if (endTime && endTime <= time) return { field: 'endTime', message: '終了は開始より後にしてください。' };
+    return null;
+  }
   function validateEvent(event) {
     if (!event || typeof event !== 'object' || Array.isArray(event)) throw new Error('予定の形式が正しくありません。');
     if (typeof event.id !== 'string' || !event.id || event.id.length > 100) throw new Error('予定のIDが正しくありません。');
     if (!STAMPS.some(s => s.id === event.stamp)) throw new Error('スタンプの種類が正しくありません。');
     if (typeof event.title !== 'string' || event.title.length > 120) throw new Error('予定の名前は120文字以内で入力してください（空欄でも保存できます）。');
     if (!validDate(event.date)) throw new Error('日付は1900年から2100年までの有効な日付を選んでください。');
-    if (!validTime(event.time) || !validTime(event.endTime)) throw new Error('時間が正しくありません。');
-    if (event.endTime && (!event.time || event.endTime <= event.time)) throw new Error('終了時間は開始時間より後にしてください。日をまたぐ予定は日別に登録してください。');
+    const timeError = timeRangeError(event.time, event.endTime);
+    if (timeError) throw new Error(timeError.message);
     if (typeof event.place !== 'string' || event.place.length > 200 || typeof event.notes !== 'string' || event.notes.length > 4000) throw new Error('場所またはメモの形式が正しくありません。');
     return { id: event.id, stamp: event.stamp, title: event.title.trim(), date: event.date, time: event.time, endTime: event.endTime, place: event.place, notes: event.notes };
   }
@@ -53,7 +69,7 @@
     return Array.from({ length }, (_, i) => new Date(year, month, 1 - start.getDay() + i));
   }
   const sortEvents = events => [...events].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '00:00').localeCompare(b.time || '00:00') || a.title.localeCompare(b.title, 'ja'));
-  const api = { STAMPS, dateKey, validDate, validateEvent, createStampEvent, parseBackup, monthDays, sortEvents };
+  const api = { STAMPS, dateKey, validDate, parseTimeInput, timeRangeError, validateEvent, createStampEvent, parseBackup, monthDays, sortEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CalendarCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
