@@ -1,0 +1,9 @@
+# Calendar backups contain personal schedules.
+petatto-backup*.json
+
+# Local development files
+.env
+.env.*
+node_modules/
+Thumbs.db
+.DS_Store

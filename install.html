@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff4f7">
+  <meta name="petatto-app" content="stamp-calendar">
+  <meta name="description" content="スタンプを置くだけで保存できるカレンダー。予定は端末内に保存し、オフラインでも使えます。">
+  <meta name="application-name" content="ぺたっと">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>ぺたっと｜スタンプカレンダー</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='85'%3E🌷%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script src="core.js" defer></script>
+  <script src="holidays.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="pwa.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="ぺたっと ホーム"><span class="brand-mark">✳</span><span>ぺたっと<small>STAMP CALENDAR</small></span></a>
+      <div class="sidebar-intro">予定に、ちいさな目印を。</div>
+      <button class="nav-current" id="calendar-home"><span>▦</span> マイカレンダー <span class="nav-dot"></span></button>
+      <div id="desktop-stamp-slot"><section id="stamp-collection" class="stamp-collection" aria-label="予定に使うスタンプ"><div class="palette-heading"><span>スタンプ</span><span id="stamp-target" class="stamp-target"></span></div>
+      <p class="palette-help">日付へドラッグして、そのまま保存。<br>クリックなら選んだ日に追加します。</p>
+      <div id="stamp-palette" class="stamp-palette"></div></section></div>
+      <div class="sidebar-bottom">
+        <div class="local-card"><span class="local-icon">⌂</span><div><strong>この端末だけに保存</strong><p>予定の同期は行いません。</p></div></div>
+        <div class="backup-actions"><button id="export-btn">↓ バックアップ</button><button id="import-btn">↑ 読み込む</button></div>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+        <p class="backup-note">大切な予定は、ときどきバックアップ。</p>
+      </div>
+    </aside>
+    <main>
+      <header class="page-heading"><div><h1>ぺたっと</h1><div class="save-status" id="save-status"><i></i> この端末に自動保存</div></div><button class="primary" id="add-event"><span aria-hidden="true">＋</span> 予定を追加</button></header>
+      <div id="storage-warning" class="storage-warning" hidden role="alert"></div>
+      <div class="workspace">
+        <section class="calendar-card" aria-label="月間カレンダー">
+          <div class="calendar-toolbar"><div class="month-heading"><h2 id="month-label"></h2><span id="month-english"></span></div><div class="month-controls"><button id="today-btn" class="today-button">今日</button><button id="prev-month" class="icon-button" aria-label="前の月">‹</button><button id="next-month" class="icon-button" aria-label="次の月">›</button></div></div>
+          <p id="holiday-status" class="holiday-status" role="status" hidden></p>
+          <div class="calendar-scroll"><div class="weekdays" aria-hidden="true"><span>日 <small>SUN</small></span><span>月 <small>MON</small></span><span>火 <small>TUE</small></span><span>水 <small>WED</small></span><span>木 <small>THU</small></span><span>金 <small>FRI</small></span><span>土 <small>SAT</small></span></div><div id="calendar-grid" class="calendar-grid"></div></div>
+          <div id="calendar-stamp-dock" class="calendar-stamp-dock"></div>
+          <div class="calendar-subbar"><span id="month-count"></span><label class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="この月の予定を検索" aria-label="この月の予定を検索"></label></div>
+          <div class="calendar-footer"><span><i class="today-key"></i> 今日 <i class="selected-key"></i> 選択した日</span><span>日付を選んで、予定をチェック</span></div>
+        </section>
+        <aside class="day-panel"><div class="day-panel-heading"><span class="eyebrow">YOUR DAY</span><span id="day-count" class="count-pill"></span></div><h2 id="selected-date" tabindex="-1"></h2><p id="selected-weekday" class="selected-weekday"></p><p id="selected-holiday" class="selected-holiday" hidden></p><div id="day-events" class="day-events"></div><button id="add-day-event" class="dashed-button">＋ この日に予定を追加</button><div class="little-note"><span>🌱</span><p>予定のない日も、<br>あなたの大切な一日。</p></div></aside>
+      </div>
+      <section id="pwa-bar" class="pwa-bar" aria-label="アプリの準備状況" hidden><div><span id="offline-status" class="offline-status" role="status">オフライン利用の準備中…</span><p>予定はこの端末だけに保存されます。</p></div><div class="pwa-actions"><button id="update-app" class="secondary" hidden>アプリを更新</button><button id="install-app" class="install-button">ホーム画面に追加</button></div></section>
+      <section class="bottom-tip"><span class="tip-flower">✳</span><div><strong>ぺたっと置いたら、そのまま保存。</strong><p>置いたスタンプを押すと、時間・場所・メモなどの詳細をあとから設定できます。</p></div><span class="tip-decoration" aria-hidden="true">✧</span></section>
+      <footer class="page-footer">ぺたっと <span>小さなスタンプで、毎日をやさしく整理。</span></footer>
+      <p class="holiday-source"><a id="holiday-source" href="https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html" target="_blank" rel="noopener noreferrer">祝日データ：内閣府</a><span id="holiday-coverage"></span></p>
+    </main>
+  </div>
+  <dialog id="event-dialog" aria-labelledby="dialog-title"><form id="event-form">
+    <div class="dialog-heading"><div><div class="eyebrow">MAKE A LITTLE PLAN</div><h2 id="dialog-title">予定を追加</h2></div><button class="icon-button close-dialog" type="button" aria-label="閉じる">×</button></div>
+    <div class="form-field"><label>スタンプ <span class="required">必須</span></label><div id="form-stamps" class="form-stamps" role="group" aria-label="スタンプを選択"></div><p id="chosen-stamp-label" class="field-hint"></p></div>
+    <div class="form-field"><label for="event-title">予定の名前 <span class="optional">任意</span></label><input id="event-title" name="title" maxlength="120" placeholder="例：ドラッグイレブンでバイト"><p class="field-hint">空欄の場合は、スタンプの名前で表示します。</p></div>
+    <div class="form-row"><div class="form-field"><label for="event-date">日付 <span class="required">必須</span></label><input type="date" id="event-date" required min="1900-01-01" max="2100-12-31"></div><div class="form-field time-field"><label for="event-time">開始時間 <span class="optional">任意</span></label><input type="time" id="event-time"></div><div class="form-field time-field"><label for="event-end">終了時間</label><input type="time" id="event-end"></div></div>
+    <div class="form-field"><label for="event-place">場所 <span class="optional">任意</span></label><input id="event-place" maxlength="200" placeholder="例：ドラッグイレブン ○○店"></div>
+    <div class="form-field"><label for="event-notes">メモ <span class="optional">任意</span></label><textarea id="event-notes" rows="3" maxlength="4000" placeholder="持ちもの、やること、忘れたくないこと…"></textarea></div>
+    <div id="event-preview" class="event-preview"></div><p id="form-error" class="form-error" role="alert"></p>
+    <div class="dialog-actions"><button type="button" id="delete-event" class="delete-button" hidden>予定を削除</button><div class="action-spacer"></div><button type="button" class="secondary close-dialog">キャンセル</button><button type="submit" class="primary">保存する</button></div>
+  </form></dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title"><div class="confirm-content"><h2 id="delete-title">この予定を削除しますか？</h2><p id="delete-description"></p><div class="dialog-actions"><button id="cancel-delete" class="secondary">戻る</button><button id="confirm-delete" class="danger-button">削除する</button></div></div></dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title"><div class="confirm-content"><h2 id="install-title">スマホのホーム画面に追加</h2><p>AndroidのChromeでこのカレンダーを開いて、次の手順で追加できます。</p><ol class="install-steps"><li>Chromeの右上にある「︙」をタップ</li><li>「ホーム画面に追加」を選ぶ</li><li>「インストール」をタップ</li></ol><p>「オフラインで使えます」と表示されたら、通信がないときもホーム画面のアイコンから使えます。</p><p class="field-hint">スタンプを削除するときは、置いたスタンプを押し「予定を削除」を選びます。</p><div class="dialog-actions"><button id="close-install" class="primary">閉じる</button></div></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
